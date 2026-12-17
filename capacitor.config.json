@@ -1,0 +1,9 @@
+{
+  "appId": "com.reuniolatra.app",
+  "appName": "Reuniólatra",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true
+  }
+}

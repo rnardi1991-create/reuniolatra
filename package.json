@@ -1,0 +1,20 @@
+{
+  "name": "reuniolatra",
+  "version": "1.0.0",
+  "description": "Reuniólatra - Transcrição de áudio e vídeo com Whisper",
+  "main": "index.js",
+  "scripts": {
+    "build": "echo 'Web assets ready in www/'",
+    "cap:init": "npx cap init Reuniólatra com.reuniolatra.app --web-dir www",
+    "cap:add": "npx cap add android",
+    "cap:sync": "npx cap sync android",
+    "open:android": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/core": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}

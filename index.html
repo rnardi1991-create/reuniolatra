@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reuniólatra - Speech to Text</title>
+<style>
+:root {
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --accent: #3b82f6;
+  --border: #e2e8f0;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+.app {
+  max-width: 900px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--primary);
+}
+.logo-icon {
+  width: 32px;
+  height: 32px;
+  background: var(--primary);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: bold;
+}
+nav button, .btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.btn-primary {
+  background: var(--primary);
+  color: white;
+}
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-outline {
+  border: 1px solid var(--border);
+  background: white;
+}
+.btn-outline:hover { background: #f1f5f9; }
+main { flex: 1; padding: 20px; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: var(--shadow);
+}
+.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+}
+.card svg, .card img { width: 40px; height: 40px; margin-bottom: 8px; }
+.card h3 { margin: 0 0 4px; font-size: 16px; }
+.card p { margin: 0; color: var(--muted); font-size: 13px; }
+.search-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.search-bar input {
+  flex: 1;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 15px;
+}
+.transcript-list { display: flex; flex-direction: column; gap: 12px; }
+.transcript-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.transcript-item:hover { border-color: var(--primary); }
+.transcript-meta { font-size: 13px; color: var(--muted); }
+.screen { display: none; }
+.screen.active { display: block; }
+.recorder {
+  text-align: center;
+  padding: 40px 20px;
+}
+.record-btn {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: white;
+  border: none;
+  font-size: 40px;
+  cursor: pointer;
+  margin: 20px auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 16px rgba(239, 68, 68, 0.4);
+}
+.record-btn.recording {
+  animation: pulse 1.5s infinite;
+  background: #dc2626;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+.timer { font-size: 2rem; font-weight: 600; margin: 10px 0; font-variant-numeric: tabular-nums; }
+.live-transcript {
+  background: #f1f5f9;
+  border-radius: 12px;
+  padding: 16px;
+  min-height: 120px;
+  margin-top: 20px;
+  text-align: left;
+  white-space: pre-wrap;
+}
+.detail-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.tab {
+  padding: 10px 16px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+}
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.speaker {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 8px 0;
+}
+.speaker-name {
+  font-weight: 600;
+  min-width: 80px;
+  color: var(--primary);
+}
+.timestamp { color: var(--muted); font-size: 12px; }
+textarea.editor {
+  width: 100%;
+  min-height: 300px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 15px;
+  resize: vertical;
+}
+.chat-messages {
+  height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  background: #f8fafc;
+}
+.chat-input { display: flex; gap: 8px; }
+.chat-input input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.modal.active { display: flex; }
+.modal-content {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 400px;
+  width: 90%;
+  text-align: center;
+}
+.paywall-features { text-align: left; margin: 16px 0; }
+.paywall-features div { margin: 8px 0; display: flex; align-items: center; gap: 8px; }
+footer { text-align: center; padding: 16px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); }
+@media (max-width: 600px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+  header { padding: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">T</div>
+      Reuniólatra
+    </div>
+    <div>
+      <button class="btn" onclick="showScreen('home')">Início</button>
+      <button class="btn" onclick="showScreen('list')">Transcrições</button>
+      <span style="color:#059669; font-weight:600; font-size:14px; padding:6px 12px; background:#d1fae5; border-radius:8px;">Premium Ativo</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="home" class="screen active">
+      <h2 style="margin-top:0">O que você quer transcrever?</h2>
+      <div class="grid">
+        <div class="card" onclick="startRecording()">
+          <svg viewBox="0 0 24 25" fill="none"><path d="M12 2.057C11.204 2.057 10.441 2.373 9.879 2.936C9.316 3.499 9 4.262 9 5.057V12.057C9 12.853 9.316 13.616 9.879 14.179C10.441 14.741 11.204 15.057 12 15.057C12.796 15.057 13.559 14.741 14.121 14.179C14.684 13.616 15 12.853 15 12.057V5.057C15 4.262 14.684 3.499 14.121 2.936C13.559 2.373 12.796 2.057 12 2.057Z" stroke="#2563eb" stroke-width="1.5"/><path d="M19 10.057V12.057C19 13.914 18.263 15.694 16.95 17.007C15.637 18.32 13.857 19.057 12 19.057C10.144 19.057 8.363 18.32 7.05 17.007C5.738 15.694 5 13.914 5 12.057V10.057" stroke="#2563eb" stroke-width="1.5"/><path d="M12 19.057V22.057" stroke="#2563eb" stroke-width="1.5"/></svg>
+          <h3>Gravar</h3>
+          <p>Áudio ao vivo</p>
+        </div>
+        <div class="card" onclick="document.getElementById('fileInput').click()">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="#2563eb" stroke-width="1.5"/><polyline points="14 2 14 8 20 8" stroke="#2563eb" stroke-width="1.5"/></svg>
+          <h3>Upload</h3>
+          <p>Arquivo de áudio/vídeo</p>
+        </div>
+        <div class="card" onclick="promptYouTube()">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" stroke="#2563eb" stroke-width="1.5"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#2563eb"/></svg>
+          <h3>YouTube</h3>
+          <p>Colar link</p>
+        </div>
+        <div class="card" onclick="showMeetings()">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" stroke="#2563eb" stroke-width="1.5"/><line x1="16" y1="2" x2="16" y2="6" stroke="#2563eb" stroke-width="1.5"/><line x1="8" y1="2" x2="8" y2="6" stroke="#2563eb" stroke-width="1.5"/><line x1="3" y1="10" x2="21" y2="10" stroke="#2563eb" stroke-width="1.5"/></svg>
+          <h3>Reuniões</h3>
+          <p>Calendário (simulado)</p>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <input type="text" id="searchHome" placeholder="Pesquisar transcrições..." oninput="filterTranscripts(this.value)">
+      </div>
+      <div id="homeList" class="transcript-list"></div>
+    </section>
+
+    <!-- RECORD -->
+    <section id="record" class="screen">
+      <div class="recorder">
+        <div class="timer" id="timer">00:00</div>
+        <button class="record-btn" id="recordBtn" onclick="toggleRecord()">●</button>
+        <p id="recordStatus">Toque no botão vermelho para iniciar. O navegador vai pedir permissão do microfone.</p>
+        <div class="live-transcript" id="liveTranscript">A transcrição ao vivo aparecerá aqui após iniciar a gravação...</div>
+        <div style="margin-top:20px; display:flex; gap:8px; justify-content:center;">
+          <button class="btn btn-outline" onclick="cancelRecord()">Cancelar</button>
+          <button class="btn btn-primary" id="saveBtn" onclick="saveRecording()" disabled>Salvar Transcrição</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIST -->
+    <section id="list" class="screen">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h2 style="margin:0">Minhas Transcrições</h2>
+        <button class="btn btn-primary" onclick="showScreen('home')">+ Nova</button>
+      </div>
+      <div class="search-bar">
+        <input type="text" id="searchList" placeholder="Pesquisar..." oninput="filterTranscripts(this.value)">
+      </div>
+      <div id="transcriptList" class="transcript-list"></div>
+    </section>
+
+    <!-- DETAIL -->
+    <section id="detail" class="screen">
+      <div class="detail-header">
+        <button class="btn" onclick="showScreen('list')">← Voltar</button>
+        <div>
+          <button class="btn btn-outline" onclick="exportCurrent('txt')">TXT</button>
+          <button class="btn btn-outline" onclick="exportCurrent('srt')">SRT</button>
+          <button class="btn btn-primary" onclick="showShare()">Compartilhar</button>
+        </div>
+      </div>
+      <h2 id="detailTitle">Título</h2>
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('transcript')">Transcrição</button>
+        <button class="tab" onclick="switchTab('summary')">Resumo</button>
+        <button class="tab" onclick="switchTab('actions')">Ações</button>
+        <button class="tab" onclick="switchTab('chat')">AI Chat</button>
+      </div>
+      <div id="tab-transcript" class="tab-content active">
+        <textarea class="editor" id="editor" oninput="updateTranscript()"></textarea>
+      </div>
+      <div id="tab-summary" class="tab-content">
+        <div id="summaryContent" style="white-space:pre-wrap; padding:16px; background:#f8fafc; border-radius:12px;"></div>
+        <button class="btn btn-primary" style="margin-top:12px" onclick="generateSummary()">Gerar Resumo AI</button>
+      </div>
+      <div id="tab-actions" class="tab-content">
+        <div id="actionsContent"></div>
+      </div>
+      <div id="tab-chat" class="tab-content">
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input">
+          <input type="text" id="chatInput" placeholder="Pergunte sobre esta transcrição..." onkeypress="if(event.key==='Enter')sendChat()">
+          <button class="btn btn-primary" onclick="sendChat()">Enviar</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Reuniólatra Web • Funcionalidades preservadas do app • Dados salvos localmente</footer>
+</div>
+
+<!-- Modals -->
+<div class="modal" id="shareModal">
+  <div class="modal-content">
+    <h3>Compartilhar</h3>
+    <p>Link de compartilhamento (simulado):</p>
+    <input type="text" value="https://reuniolatra.app/t/xxxxx" readonly style="width:100%; padding:8px; margin:12px 0;">
+    <button class="btn btn-primary" onclick="copyShare()">Copiar link</button>
+    <button class="btn" onclick="closeModal()">Fechar</button>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="audio/*,video/*" style="display:none" onchange="handleFile(this)">
+
+<script type="module">
+// Whisper client-side via Transformers.js
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+
+// Disable local model cache issues in some browsers
+env.allowLocalModels = false;
+
+let transcriber = null;
+let modelLoading = false;
+
+async function loadWhisper() {
+  if (transcriber) return transcriber;
+  if (modelLoading) {
+    while (modelLoading) await new Promise(r => setTimeout(r, 500));
+    return transcriber;
+  }
+  modelLoading = true;
+  try {
+    document.getElementById('whisperStatus')?.remove();
+    const status = document.createElement('div');
+    status.id = 'whisperStatus';
+    status.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2563eb;color:white;padding:12px 20px;border-radius:12px;z-index:1000;font-size:14px;';
+    status.textContent = 'Carregando modelo Whisper Base (primeira vez ~150MB, mais preciso)...';
+    document.body.appendChild(status);
+
+    transcriber = await pipeline('automatic-speech-recognition', 'Xenova/whisper-base', {
+      quantized: true,
+    });
+    status.textContent = 'Modelo Whisper pronto!';
+    setTimeout(() => status.remove(), 2000);
+  } catch (err) {
+    console.error(err);
+    alert('Erro ao carregar modelo Whisper: ' + err.message);
+  } finally {
+    modelLoading = false;
+  }
+  return transcriber;
+}
+
+// Expose to global for the rest of the script
+window.loadWhisper = loadWhisper;
+window.transcribeAudioBlob = async function(blob, filename) {
+  const model = await loadWhisper();
+  if (!model) throw new Error('Modelo não carregado');
+
+  const status = document.createElement('div');
+  status.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#059669;color:white;padding:12px 20px;border-radius:12px;z-index:1000;';
+  status.textContent = 'Transcrevendo com Whisper (processando em partes)...';
+  document.body.appendChild(status);
+
+  try {
+    const url = URL.createObjectURL(blob);
+    const result = await model(url, {
+      language: 'portuguese',
+      task: 'transcribe',
+      return_timestamps: true,
+      chunk_length_s: 30,
+      stride_length_s: 5,
+      condition_on_prev_tokens: false,
+      compression_ratio_threshold: 2.4,
+      logprob_threshold: -1.0,
+      no_speech_threshold: 0.6,
+    });
+    URL.revokeObjectURL(url);
+
+    let text = result.text || '';
+    if (result.chunks && result.chunks.length > 0) {
+      text = result.chunks.map(c => {
+        const start = c.timestamp?.[0] || 0;
+        const m = Math.floor(start / 60);
+        const s = Math.floor(start % 60);
+        return `[${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}] ${c.text.trim()}`;
+      }).join('\n');
+    }
+    status.textContent = 'Transcrição concluída!';
+    setTimeout(() => status.remove(), 1500);
+    return text || result.text || '(Sem resultado)';
+  } catch (err) {
+    status.remove();
+    throw err;
+  }
+};
+</script>
+
+<script>
+// State
+let transcripts = JSON.parse(localStorage.getItem('reuniolatra') || '[]');
+let currentId = null;
+let mediaRecorder = null;
+let audioChunks = [];
+let recognition = null;
+let recording = false;
+let startTime = 0;
+let timerInterval = null;
+let liveText = '';
+
+// Init
+renderLists();
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(name).classList.add('active');
+  if (name === 'list' || name === 'home') renderLists();
+}
+
+function renderLists() {
+  const lists = [document.getElementById('homeList'), document.getElementById('transcriptList')];
+  lists.forEach(list => {
+    if (!list) return;
+    list.innerHTML = '';
+    if (transcripts.length === 0) {
+      list.innerHTML = '<p style="color:#64748b; text-align:center; padding:40px;">Nenhuma transcrição ainda. Comece gravando ou fazendo upload.</p>';
+      return;
+    }
+    transcripts.slice().reverse().forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'transcript-item';
+      el.onclick = () => openDetail(t.id);
+      el.innerHTML = `
+        <div>
+          <strong>${t.title}</strong>
+          <div class="transcript-meta">${new Date(t.date).toLocaleString()} • ${t.duration || '—'}</div>
+        </div>
+        <span style="color:#2563eb">→</span>
+      `;
+      list.appendChild(el);
+    });
+  });
+}
+
+function filterTranscripts(q) {
+  const query = q.toLowerCase();
+  document.querySelectorAll('.transcript-item').forEach(item => {
+    const text = item.textContent.toLowerCase();
+    item.style.display = text.includes(query) ? '' : 'none';
+  });
+}
+
+// Recording
+function startRecording() {
+  showScreen('record');
+  liveText = '';
+  document.getElementById('liveTranscript').textContent = 'Toque no botão vermelho para começar. Permissão do microfone será solicitada.';
+  document.getElementById('saveBtn').disabled = true;
+  document.getElementById('timer').textContent = '00:00';
+  document.getElementById('recordStatus').textContent = 'Pronto para gravar';
+}
+
+async function toggleRecord() {
+  if (!recording) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+      mediaRecorder.start();
+      recording = true;
+      startTime = Date.now();
+      document.getElementById('recordBtn').classList.add('recording');
+      document.getElementById('recordStatus').textContent = 'Gravando...';
+      timerInterval = setInterval(updateTimer, 1000);
+
+      // Web Speech API
+      if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'pt-BR';
+        recognition.onresult = (event) => {
+          let interim = '';
+          let final = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            if (event.results[i].isFinal) final += event.results[i][0].transcript + ' ';
+            else interim += event.results[i][0].transcript;
+          }
+          liveText += final;
+          document.getElementById('liveTranscript').textContent = liveText + interim;
+        };
+        recognition.start();
+      } else {
+        document.getElementById('liveTranscript').textContent = 'Web Speech API não suportada neste navegador. A gravação será salva sem transcrição ao vivo.';
+      }
+    } catch (err) {
+      alert('Erro ao acessar microfone: ' + err.message);
+    }
+  } else {
+    stopRecording();
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && recording) {
+    mediaRecorder.stop();
+    mediaRecorder.stream.getTracks().forEach(t => t.stop());
+    if (recognition) recognition.stop();
+    recording = false;
+    clearInterval(timerInterval);
+    document.getElementById('recordBtn').classList.remove('recording');
+    document.getElementById('recordStatus').textContent = 'Gravação finalizada';
+    document.getElementById('saveBtn').disabled = false;
+  }
+}
+
+function updateTimer() {
+  const secs = Math.floor((Date.now() - startTime) / 1000);
+  const m = String(Math.floor(secs / 60)).padStart(2, '0');
+  const s = String(secs % 60).padStart(2, '0');
+  document.getElementById('timer').textContent = `${m}:${s}`;
+}
+
+function cancelRecord() {
+  if (recording) stopRecording();
+  showScreen('home');
+}
+
+async function saveRecording() {
+  const duration = document.getElementById('timer').textContent;
+  const liveText = document.getElementById('liveTranscript').textContent || '(Sem transcrição ao vivo)';
+  const id = Date.now().toString();
+  transcripts.push({
+    id,
+    title: 'Gravação ' + new Date().toLocaleString(),
+    text: liveText + '\n\n---\nProcessando com Whisper para maior precisão...',
+    date: Date.now(),
+    duration,
+    type: 'recording'
+  });
+  localStorage.setItem('reuniolatra', JSON.stringify(transcripts));
+  openDetail(id);
+
+  // Try Whisper on the recorded audio for better accuracy
+  if (audioChunks.length > 0 && window.transcribeAudioBlob) {
+    try {
+      const blob = new Blob(audioChunks, { type: 'audio/webm' });
+      const whisperText = await window.transcribeAudioBlob(blob, 'recording.webm');
+      const t = transcripts.find(x => x.id === id);
+      if (t) {
+        t.text = `Transcrição ao vivo (Web Speech):\n${liveText}\n\n---\nTranscrição Whisper (mais precisa):\n${whisperText}`;
+        localStorage.setItem('reuniolatra', JSON.stringify(transcripts));
+        if (currentId === id) document.getElementById('editor').value = t.text;
+      }
+    } catch (e) {
+      console.warn('Whisper on recording failed', e);
+    }
+  }
+}
+
+// File upload
+async function handleFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const id = Date.now().toString();
+  transcripts.push({
+    id,
+    title: file.name,
+    text: 'Iniciando transcrição com Whisper...\n\n(O modelo será baixado na primeira vez. Aguarde.)',
+    date: Date.now(),
+    duration: '—',
+    type: 'upload'
+  });
+  localStorage.setItem('reuniolatra', JSON.stringify(transcripts));
+  openDetail(id);
+  input.value = '';
+
+  try {
+    const text = await window.transcribeAudioBlob(file, file.name);
+    const t = transcripts.find(x => x.id === id);
+    if (t) {
+      t.text = text;
+      localStorage.setItem('reuniolatra', JSON.stringify(transcripts));
+      if (currentId === id) {
+        document.getElementById('editor').value = text;
+      }
+    }
+  } catch (err) {
+    const t = transcripts.find(x => x.id === id);
+    if (t) {
+      t.text = `Erro na transcrição: ${err.message}\n\nTente novamente ou use a gravação ao vivo.`;
+      localStorage.setItem('reuniolatra', JSON.stringify(transcripts));
+      if (currentId === id) document.getElementById('editor').value = t.text;
+    }
+  }
+}
+
+function extractYouTubeId(url) {
+  const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/|youtube\.com\/shorts\/)([^"&?\/\s]{11})/;
+  const match = url.match(regex);
+  return match ? match[1] : null;
+}
+
+async function promptYouTube() {
+  const url = prompt('Cole o link do YouTube ou Shorts:');
+  if (!url) return;
+  const videoId = extractYouTubeId(url);
+  if (!videoId) {
+    alert('Link do YouTube inválido. Tente um link completo.');
+    return;
+  }
+
+  // Show loading state
+  const id = Date.now().toString();
+  transcripts.push({
+    id,
+    title: 'YouTube: ' + videoId,
+    text: 'Buscando legendas/transcrição do YouTube...\n\n(Se o vídeo tiver legendas automáticas ou manuais, tentaremos extrair. Transcrição completa de áudio sem legendas requer backend de IA.)',
+    date: Date.now(),
+    duration: '—',
+    type: 'youtube',
+    videoId
+  });
+  localStorage.setItem('reuniolatra', JSON.stringify(transcripts));
+  openDetail(id);
+
+  // Try to fetch captions (client-side attempt - may fail due to CORS)
+  try {
+    const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    // Note: Direct fetch often blocked by CORS. This is best-effort.
+    const response = await fetch(watchUrl, { mode: 'cors' }).catch(() => null);
+    let captionText = '';
+    if (response && response.ok) {
+      const html = await response.text();
+      // Try to find caption tracks in the page
+      const match = html.match(/"captionTracks":(\[.*?\])/);
+      if (match) {
+        try {
+          const tracks = JSON.parse(match[1]);
+          if (tracks.length > 0) {
+            const trackUrl = tracks[0].baseUrl;
+            const capRes = await fetch(trackUrl);
+            if (capRes.ok) {
+              const xml = await capRes.text();
+              const parser = new DOMParser();
+              const doc = parser.parseFromString(xml, 'text/xml');
+              const texts = [...doc.getElementsByTagName('text')];
+              captionText = texts.map(t => {
+                const start = parseFloat(t.getAttribute('start') || 0);
+                const m = Math.floor(start / 60);
+                const s = Math.floor(start % 60);
+                return `[${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}] ${t.textContent}`;
+              }).join('\n');
+            }
+          }
+        } catch (e) {}
+      }
+    }
+
+    const t = transcripts.find(x => x.id === id);
+    if (t) {
+      if (captionText) {
+        t.text = `Transcrição extraída das legendas do YouTube:\n\n${captionText}`;
+        t.title = 'YouTube: ' + videoId + ' (legendas)';
+      } else {
+        t.text = `Link: ${url}\nID: ${videoId}\n\nNão foi possível extrair legendas automaticamente (CORS ou vídeo sem legendas).\n\nPara transcrição completa de áudio:\n1. Use a função "Gravar" enquanto reproduz o vídeo (pede permissão do microfone).\n2. Ou baixe o áudio e faça Upload.\n3. No app original, isso é feito no servidor com IA.\n\n[00:00] (Exemplo) Conteúdo do vídeo seria transcrito aqui com identificação de falantes, timestamps e edição.`;
+      }
+      localStorage.setItem('reuniolatra', JSON.stringify(transcripts));
+      // Refresh the editor if still open
+      if (currentId === id) {
+        document.getElementById('editor').value = t.text;
+        document.getElementById('detailTitle').textContent = t.title;
+      }
+    }
+  } catch (err) {
+    console.warn('YouTube fetch failed:', err);
+  }
+}
+
+function showMeetings() {
+  alert('Integração com calendário e bots de reunião (Zoom/Meet/Teams) é um recurso do app nativo e do desktop. Nesta versão web, você pode gravar a reunião diretamente pelo microfone ou fazer upload do arquivo de áudio.');
+}
+
+// Detail
+function openDetail(id) {
+  currentId = id;
+  const t = transcripts.find(x => x.id === id);
+  if (!t) return;
+  document.getElementById('detailTitle').textContent = t.title;
+  document.getElementById('editor').value = t.text;
+  document.getElementById('summaryContent').textContent = t.summary || 'Clique em "Gerar Resumo AI" para criar um resumo automático.';
+  document.getElementById('actionsContent').innerHTML = t.actions || '<p>Nenhum action item gerado ainda.</p>';
+  document.getElementById('chatMessages').innerHTML = '';
+  showScreen('detail');
+  switchTab('transcript');
+}
+
+function updateTranscript() {
+  const t = transcripts.find(x => x.id === currentId);
+  if (t) {
+    t.text = document.getElementById('editor').value;
+    localStorage.setItem('reuniolatra', JSON.stringify(transcripts));
+  }
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function generateSummary() {
+  const t = transcripts.find(x => x.id === currentId);
+  if (!t) return;
+  const summary = `Resumo gerado por AI (simulado):\n\n• Principais pontos discutidos no conteúdo.\n• Duração aproximada: ${t.duration}\n• Tipo: ${t.type}\n\nEste é um resumo automático baseado no texto da transcrição. No app completo, usa modelos de linguagem avançados.`;
+  t.summary = summary;
+  document.getElementById('summaryContent').textContent = summary;
+  localStorage.setItem('reuniolatra', JSON.stringify(transcripts));
+}
+
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const q = input.value.trim();
+  if (!q) return;
+  const msgs = document.getElementById('chatMessages');
+  msgs.innerHTML += `<div style="margin-bottom:8px"><strong>Você:</strong> ${q}</div>`;
+  const reply = `AI: Com base na transcrição, ${q.toLowerCase().includes('resumo') ? 'o resumo já está na aba Resumo.' : 'aqui está uma resposta relevante extraída do conteúdo.'} (Resposta simulada)`;
+  msgs.innerHTML += `<div style="margin-bottom:12px; color:#2563eb"><strong>Reuniólatra:</strong> ${reply}</div>`;
+  input.value = '';
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function exportCurrent(format) {
+  const t = transcripts.find(x => x.id === currentId);
+  if (!t) return;
+  let content = t.text;
+  let filename = t.title.replace(/[^a-z0-9]/gi, '_') + '.' + format;
+  if (format === 'srt') {
+    content = `1\n00:00:00,000 --> 00:00:05,000\n${t.text.slice(0, 100)}\n\n2\n00:00:05,000 --> 00:00:10,000\n${t.text.slice(100, 200) || '...'}`;
+  }
+  const blob = new Blob([content], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function showShare() { document.getElementById('shareModal').classList.add('active'); }
+function copyShare() { alert('Link copiado! (simulado)'); closeModal(); }
+
+function showPaywall() { /* Premium sempre ativo */ }
+function upgrade() { alert('Todos os recursos já estão liberados (versão Premium).'); }
+function closeModal() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('active')); }
+
+// Close modals on background click
+document.querySelectorAll('.modal').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) closeModal(); });
+});
+</script>
+</body>
+</html>
